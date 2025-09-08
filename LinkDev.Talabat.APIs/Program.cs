@@ -1,8 +1,6 @@
 
-using LinkDev.Talabat.Infrastructure.Persistence.Data;
+using LinkDev.Talabat.APIs.Extensions;
 using LinkDev.Talabat.Infrastructure.Presistence;
-using LinkDev.Talabat.Infrastructure.Presistence.Data;
-using Microsoft.EntityFrameworkCore;
 
 namespace LinkDev.Talabat.APIs
 {
@@ -27,27 +25,8 @@ namespace LinkDev.Talabat.APIs
 
             var app = builder.Build();
 
-            #region Update database
-            using var scope = app.Services.CreateScope();
-            var services = scope.ServiceProvider;
-            var context = services.GetRequiredService<StoreDbContext>();
-
-            var loggerFactory = services.GetRequiredService<ILoggerFactory>();
-            try
-            {
-                var pendingMigrations = context.Database.GetPendingMigrations();
-
-                if (pendingMigrations.Any())
-                    await context.Database.MigrateAsync();
-
-                await StoreDbContextSeed.SeedAsync(context);
-            }
-            catch (Exception ex)
-            {
-                var logger = loggerFactory.CreateLogger<Program>();
-                logger.LogError(ex, "There are problems during migrations !");
-                throw;
-            }
+            #region DataBases Initialization
+            await app.InitializeStoreContextAsync();
             #endregion
 
             #region Configure Kistrel

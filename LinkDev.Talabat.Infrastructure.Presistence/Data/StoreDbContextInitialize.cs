@@ -1,19 +1,35 @@
-﻿using LinkDev.Talabat.Infrastructure.Presistence.Data;
+﻿using LinkDev.Talabat.Domain.Contracts;
+using LinkDev.Talabat.Infrastructure.Presistence.Data;
 using System.Text.Json;
 
 namespace LinkDev.Talabat.Infrastructure.Persistence.Data
 {
-    public class StoreDbContextSeed
+    public class StoreDbContextInitialize : IStoreDbContextInitialize
     {
-        public static async Task SeedAsync(StoreDbContext context)
-        {
+        private readonly StoreDbContext _context;
 
+        public StoreDbContextInitialize(StoreDbContext context)
+        {
+            _context = context;
+        }
+        public async Task UpdateDbAsync()
+        {
+            var pendingMigrations = _context.Database.GetPendingMigrations();
+
+            if (pendingMigrations.Any())
+                await _context.Database.MigrateAsync();
+
+            await StoreDbContextSeed.SeedAsync(_context);
+        }
+
+        public async Task SeedAsync()
+        {
             var basePath = AppDomain.CurrentDomain.BaseDirectory;
             var seedDataPath = Path.Combine(basePath, "..", "..", "..", "..",
                 "LinkDev.Talabat.Infrastructure.Persistence", "Data", "DataSeeds");
 
             // 1- Brands
-            if (!context.ProductBrands.Any())
+            if (!_context.ProductBrands.Any())
             {
                 var brandsPath = Path.Combine(seedDataPath, "brands.json");
                 if (File.Exists(brandsPath))
@@ -23,14 +39,14 @@ namespace LinkDev.Talabat.Infrastructure.Persistence.Data
 
                     if (brands?.Count > 0)
                     {
-                        await context.ProductBrands.AddRangeAsync(brands);
-                        await context.SaveChangesAsync();
+                        await _context.ProductBrands.AddRangeAsync(brands);
+                        await _context.SaveChangesAsync();
                     }
                 }
             }
 
             // 2- Categories
-            if (!context.ProductCategories.Any())
+            if (!_context.ProductCategories.Any())
             {
                 var categoriesPath = Path.Combine(seedDataPath, "categories.json");
                 if (File.Exists(categoriesPath))
@@ -40,14 +56,14 @@ namespace LinkDev.Talabat.Infrastructure.Persistence.Data
 
                     if (categories?.Count > 0)
                     {
-                        await context.ProductCategories.AddRangeAsync(categories);
-                        await context.SaveChangesAsync();
+                        await _context.ProductCategories.AddRangeAsync(categories);
+                        await _context.SaveChangesAsync();
                     }
                 }
             }
 
             // 3- Products
-            if (!context.Products.Any())
+            if (!_context.Products.Any())
             {
                 var productsPath = Path.Combine(seedDataPath, "products.json");
                 if (File.Exists(productsPath))
@@ -57,13 +73,13 @@ namespace LinkDev.Talabat.Infrastructure.Persistence.Data
 
                     if (products?.Count > 0)
                     {
-                        await context.Products.AddRangeAsync(products);
-                        await context.SaveChangesAsync();
+                        await _context.Products.AddRangeAsync(products);
+                        await _context.SaveChangesAsync();
                     }
                 }
             }
-
-
         }
+
+        
     }
 }
